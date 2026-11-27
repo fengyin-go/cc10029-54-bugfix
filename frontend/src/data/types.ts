@@ -18,6 +18,21 @@ export type ModuleMeta = {
   actions: string[]
   actionTargets: Record<string, string>
   metrics: string[]
+  /** 按状态限定可执行动作；未列出的状态回退到 actions 全量按钮。 */
+  statusActions?: Record<string, string[]>
+  /** 归档后支持「更正记录」留痕修改的模块。 */
+  correctable?: boolean
+  /** 行内可查看跨模块观摩证据的模块（教学反馈）。 */
+  evidenceSource?: boolean
+}
+
+export type EvidencePayload = {
+  observation_id: number
+  feedback_id?: number
+  version: number
+  reason: string
+  archived_snapshot: boolean
+  fields: Record<string, string>
 }
 
 export type PageResult = {

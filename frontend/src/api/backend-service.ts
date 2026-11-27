@@ -37,6 +37,32 @@ export async function runAction(
   return await response.json()
 }
 
+/** 更正已归档记录：旧内容由后端留痕为证据版本，不退回原记录。 */
+export async function correctEntry(
+  key: string,
+  id: number,
+  values: Record<string, string>,
+  reason: string,
+): Promise<ActionResult> {
+  const response = await request(`/api/${key}/${id}/correct`, {
+    method: 'POST',
+    body: JSON.stringify({ values, remark: reason }),
+  })
+  return await response.json()
+}
+
+/** 查看取证依据：反馈单返回签收时钉住的观摩证据，可按版本取留痕快照。 */
+export async function fetchEvidence(
+  key: string,
+  id: number,
+  version?: number,
+): Promise<import('@/data/types').EvidencePayload> {
+  const query = version ? `?version=${version}` : ''
+  const response = await request(`/api/${key}/${id}/evidence${query}`)
+  if (!response.ok) throw new Error('观摩证据读取失败')
+  return await response.json()
+}
+
 export async function downloadEntries(
   key: string,
   filters: Record<string, string> = {},

@@ -96,3 +96,31 @@ def run_action(module: str, entry_id: int, payload: ActionPayload) -> ActionResu
     service = require_service(module)
     entry, message = service.run_action(entry_id, payload.action.strip())
     return ActionResult(ok=entry is not None, message=message, entry=entry)
+
+
+@router.post("/{module}/{entry_id}/correct", response_model=ActionResult)
+def correct_entry(module: str, entry_id: int, payload: EntryPayload) -> ActionResult:
+    """更正已归档记录：留痕旧证据后覆盖字段，不改变归档事实、不退回原记录。"""
+    service = require_service(module)
+    corrector = getattr(service, "correct_entry", None)
+    if corrector is None:
+        raise HTTPException(status_code=400, detail=f"模块 {module} 不支持归档更正")
+    entry, message = corrector(entry_id, payload.values, payload.remark or "")
+    return ActionResult(ok=entry is not None, message=message, entry=entry)
+
+
+@router.get("/{module}/{entry_id}/evidence", response_model=dict)
+def get_evidence(
+    module: str, entry_id: int, version: int | None = Query(default=None)
+) -> dict[str, Any]:
+    """查看取证依据：反馈单返回其签收时钉住的观摩证据版本，观摩记录可按版本取留痕快照。"""
+    service = require_service(module)
+    if module == "feedback":
+        evidence = service.evidence_for(entry_id)
+    elif module == "observation":
+        evidence = service.evidence(entry_id, version)
+    else:
+        raise HTTPException(status_code=400, detail=f"模块 {module} 没有可查看的观摩证据")
+    if evidence is None:
+        raise HTTPException(status_code=404, detail=f"{service.ENTITY} {entry_id} 的证据不存在或版本未留痕")
+    return evidence
